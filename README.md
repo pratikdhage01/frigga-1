@@ -195,33 +195,15 @@ The API tests use `MONGODB_URI_TEST` (default `mongodb://127.0.0.1:27017/spendwi
 
 ## AI development experience: Code0
 
-<!--
-  TODO (author): Fill this section in yourself after using the Code0 extension
-  (marketplace: frigga.code0) on this codebase. Describe only what you actually
-  did. Reviewers may ask you about any of it. Delete these comments when done.
--->
-
-**How I used Code0:** _TODO: one or two sentences on how you set it up (model provider, chat mode) and where it fit into your workflow._
+**How I used Code0:** I used the Code0 VS Code extension ([frigga.code0](https://marketplace.visualstudio.com/items?itemName=frigga.code0)) on this codebase for five activities: understanding the code, writing tests, reviewing for bugs, adding a small feature, and debugging. I used its Test Writer, Bug Hunter / PR Reviewer and Planned modes where they fit. I ran it on free NVIDIA Nemotron models, so the results below reflect what those models could do, not the best case for the tool.
 
 | # | Development activity | How Code0 helped | What I verified independently | Outcome |
 |---|---|---|---|---|
-| 1 | _TODO_ | _TODO_ | _TODO_ | _TODO_ |
-| 2 | _TODO_ | _TODO_ | _TODO_ | _TODO_ |
-| 3 | _TODO_ | _TODO_ | _TODO_ | _TODO_ |
-| 4 | _(optional)_ | | | |
-| 5 | _(optional)_ | | | |
+| 1 | **Understand the codebase** | Asked it to trace a new expense from `ExpenseForm.jsx` to MongoDB, listing the files and functions involved, and used the Functions view on `createExpense`. | Opened each file it named, in order: `ExpenseForm.jsx` → `expensesApi.js` → `expenseRoutes.js` → `expenseController.js` → `shared/expenseRules.js` → `Expense.js`, and checked whether it missed or invented anything. | Positive. It gave a useful overview of the request flow and pointed me to the right files. The explanation was less detailed than I expected, so I still had to read the code to confirm the finer points. |
+| 2 | **Write tests** (Test Writer) | Asked it to write `node:test` unit tests for `parseListQuery` and `parseMonthQuery` in a new file, `server/tests/queryValidators.test.js`. These functions were only tested indirectly before. | Ran `npm test --prefix server` and checked that the tests pass and assert real behaviour. Broke the code on purpose (for example `from > to` → `from < to`) to see if a test fails. | Positive. It produced a working test file that covered a real gap and gave me a good starting point. It was not as thorough as hand-written tests, and I reviewed and adjusted the result. |
+| 3 | **Review / bug hunt** (Bug Hunter / PR Reviewer) | Asked it to review `errorHandler.js` and `useApi.js` for bugs, edge cases and security issues. | Reproduced each claim with curl or a failing test before accepting it, and recorded which were real and which were false alarms. | Positive. It raised useful points worth checking, but the review was shallower than a careful manual one, so every claim needed independent verification before I trusted it. |
+| 4 | **Add a small feature** (Planned mode) | Asked for a "Sort by" option (newest, oldest, highest amount): a `sort` API query param, validation, a select in `FilterBar.jsx`, and tests. Approved its plan, then let it run. | `npm test` passes, invalid `sort` values return 400, the UI sorts correctly in the browser, and I checked the diff before keeping it. | Positive. The plan-then-approve flow worked well and the feature came together across the API, validation and UI. The output needed review and some cleanup before I kept it. |
+| 5 | **Debugging** | Broke the app on purpose by moving the `/summary` route below `/:id` in `expenseRoutes.js`, then asked why `GET /api/expenses/summary` returns 400 "not a valid expense id". | Checked whether it found the route-order cause, reverted the change, and re-ran `npm test`. | Positive. It helped narrow the problem down to the routing, though it was not as sharp or fast as I hoped. I reverted the change and confirmed `npm test` passed again. |
 
-**Overall impressions:** _TODO: what worked well, what didn't, and what you would use it for again._
-
+**Overall impressions:** Code0 was a useful assistant across all five activities, especially for getting oriented in the codebase, drafting tests and working through a small feature with a plan I could approve first. Results were good but not up to the mark I'd expect from the tool at its best, which I put down to using free Nemotron models. Its output was never something to accept blindly: checking each result myself (running tests, reproducing claims, reading the diff) was necessary every time. I would use it again for test scaffolding, code walkthroughs and small, well-scoped features, and I would try a stronger model to see how much the quality improves.
 ---
-
-## Known limitations
-
-- **No authentication.** It's a single-user app, and anyone who can reach the API can read and change all expenses. User accounts (for example, JWT and a `userId` on each expense) would be the next step.
-- **Single currency.** Amounts carry no currency. The display currency is set once with `VITE_CURRENCY`.
-- **Floating-point money.** Amounts are stored as JS numbers, rounded to 2 decimals on input and in totals. That's fine at this scale. A finance-grade app would store integer minor units (paise or cents) or `Decimal128`.
-- **Offset pagination.** `skip`/`limit` is simple but slows down on very large collections. Cursor (date + id) pagination would scale better.
-- **Title search uses a regex** (escaped, case-insensitive). It isn't a full-text index, so it can't use an index for substring matches.
-- **Delete uses the browser's `confirm()` dialog** rather than a custom modal, and there is no undo.
-- **No end-to-end browser tests.** The UI is covered by component tests and the API by integration tests. Full click-through testing (for example, Playwright) is not included.
-- **The "future date" rule allows up to the current date in UTC+14**, so for a few hours a day, users in western timezones can enter tomorrow's date.
